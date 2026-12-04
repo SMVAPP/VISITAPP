@@ -790,6 +790,172 @@
     document.getElementById("printModal").classList.remove("hidden");
   }
 
+
+  // --- CALCOLO CHILOMETRI ANDATA E RITORNO SU MAPPA (Leaflet + Nominatim + OSRM) ---
+  const SCHOOL_ORIGINS = {
+    "INFANZIA STATALE": "Via Guglielmo Marconi, 45030 San Martino di Venezze RO",
+    "INFANZIA PARITARIA": "Via Cavour, 45030 Beverare, San Martino di Venezze RO",
+    "PRIMARIA STATALE": "Via Guglielmo Marconi, 45030 San Martino di Venezze RO",
+    "SECONDARIA I GRADO": "Via Guglielmo Marconi, 45030 San Martino di Venezze RO"
+  };
+
+  let routeMapState = {
+    map: null,
+    originLayer: null,
+    destLayer: null,
+    lineLayer: null,
+    originCoords: null,
+    destCoords: null,
+    lastRoundTripKm: 0
+  };
+
+  function guessOriginAddress() {
+    const plesso = (document.getElementById("v_SCUOLA")?.value || "").toUpperCase();
+    for (const [k, addr] of Object.entries(SCHOOL_ORIGINS)) {
+      if (plesso.includes(k)) return addr;
+    }
+    const classi = (document.getElementById("v_CLASSI")?.value || "").toUpperCase();
+    if (classi.includes("ORSETTI") || classi.includes("GIRASOLI")) {
+      return SCHOOL_ORIGINS["INFANZIA STATALE"];
+    }
+    return "Piazza Aldo Moro 1, 45030 San Martino di Venezze RO";
+  }
+
+  function cleanDestinationForSearch(rawDest) {
+    return String(rawDest || "")
+      .replace(/\s+E\s+RITORNO\b/gi, "")
+      .replace(/\s+ANDATA\s+E\s+RITORNO\b/gi, "")
+      .trim();
+  }
+
+  function ensureLeafletMap() {
+    const mapEl = document.getElementById("v_leaflet_map");
+    if (!mapEl || !window.L) return;
+    if (!routeMapState.map) {
+      const m = L.map("v_leaflet_map").setView([45.106, 11.869], 11);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap",
+        maxZoom: 18
+      }).addTo(m);
+      m.on("click", async ev => {
+        routeMapState.destCoords = [ev.latlng.lat, ev.latlng.lng];
+        document.getElementById("v_route_dest_query").value = `${ev.latlng.lat.toFixed(5)}, ${ev.latlng.lng.toFixed(5)}`;
+        await computeOsrmRoute(true);
+      });
+      routeMapState.map = m;
+    }
+    setTimeout(() => {
+      if (routeMapState.map) routeMapState.map.invalidateSize();
+    }, 120);
+  }
+
+  async function geocodePlaceIt(query) {
+    const q = String(query || "").trim();
+    if (!q) return null;
+    const coordMatch = q.match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
+    if (coordMatch) {
+      return { lat: Number(coordMatch[1]), lon: Number(coordMatch[2]), label: q };
+    }
+    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=it&q=${encodeURIComponent(q)}`;
+    const resp = await fetch(url, { headers: { "Accept": "application/json" } });
+    if (!resp.ok) throw new Error("Servizio di ricerca indirizzo non disponibile.");
+    const data = await resp.json();
+    if (!Array.isArray(data) || !data.length) return null;
+    return {
+      lat: Number(data[0].lat),
+      lon: Number(data[0].lon),
+      label: data[0].display_name
+    };
+  }
+
+  async function computeOsrmRoute(skipDestGeocode = false) {
+    const sumEl = document.getElementById("v_route_summary");
+    try {
+      ensureLeafletMap();
+      const origQuery = document.getElementById("v_route_origin").value.trim() || guessOriginAddress();
+      document.getElementById("v_route_origin").value = origQuery;
+      const destQuery = document.getElementById("v_route_dest_query").value.trim();
+
+      if (sumEl) sumEl.textContent = "Calcolo percorso su mappa in corso...";
+
+      const origPlace = await geocodePlaceIt(origQuery);
+      if (!origPlace) {
+        if (sumEl) sumEl.textContent = "Indirizzo di partenza non trovato: prova a specificare via e comune.";
+        return;
+      }
+      routeMapState.originCoords = [origPlace.lat, origPlace.lon];
+
+      if (!skipDestGeocode) {
+        if (!destQuery) {
+          if (sumEl) sumEl.textContent = "Inserisci il punto di arrivo oppure clicca sulla mappa.";
+          return;
+        }
+        const destPlace = await geocodePlaceIt(destQuery);
+        if (!destPlace) {
+          if (sumEl) sumEl.textContent = "Punto di arrivo non trovato su mappa: prova con un indirizzo più preciso o clicca sulla mappa.";
+          return;
+        }
+        routeMapState.destCoords = [destPlace.lat, destPlace.lon];
+      }
+
+      if (!routeMapState.destCoords) return;
+
+      const [oLat, oLon] = routeMapState.originCoords;
+      const [dLat, dLon] = routeMapState.destCoords;
+      const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${oLon},${oLat};${dLon},${dLat}?overview=full&geometries=geojson`;
+      const rResp = await fetch(osrmUrl);
+      if (!rResp.ok) throw new Error("Servizio calcolo percorso non disponibile.");
+      const rJson = await rResp.json();
+      const route = rJson && rJson.routes && rJson.routes[0];
+      if (!route) throw new Error("Percorso stradale non trovato tra i due punti.");
+
+      const oneWayKm = Number(route.distance || 0) / 1000;
+      const roundTripKm = Math.round(oneWayKm * 2);
+      const minsOneWay = Math.round(Number(route.duration || 0) / 60);
+      routeMapState.lastRoundTripKm = roundTripKm;
+
+      if (routeMapState.map) {
+        if (routeMapState.originLayer) routeMapState.map.removeLayer(routeMapState.originLayer);
+        if (routeMapState.destLayer) routeMapState.map.removeLayer(routeMapState.destLayer);
+        if (routeMapState.lineLayer) routeMapState.map.removeLayer(routeMapState.lineLayer);
+
+        routeMapState.originLayer = L.circleMarker([oLat, oLon], { radius: 7, color: "#059669", fillColor: "#10b981", fillOpacity: 0.9 })
+          .addTo(routeMapState.map).bindPopup("Partenza (Scuola)");
+        routeMapState.destLayer = L.circleMarker([dLat, dLon], { radius: 7, color: "#6d28d9", fillColor: "#8b5cf6", fillOpacity: 0.9 })
+          .addTo(routeMapState.map).bindPopup("Arrivo");
+
+        const coordsLatLng = (route.geometry?.coordinates || []).map(pt => [pt[1], pt[0]]);
+        routeMapState.lineLayer = L.polyline(coordsLatLng, { color: "#6544e8", weight: 4 }).addTo(routeMapState.map);
+        routeMapState.map.fitBounds(routeMapState.lineLayer.getBounds(), { padding: [24, 24] });
+      }
+
+      if (sumEl) {
+        sumEl.innerHTML = `Sola andata: <strong>${oneWayKm.toFixed(1)} km</strong> (~${minsOneWay} min) · <strong>Andata e Ritorno: ${roundTripKm} km</strong>. Premi <strong>✓ Usa Km</strong> per riportarli nel campo.`;
+      }
+    } catch (err) {
+      if (sumEl) sumEl.textContent = "Avviso mappa: " + (err?.message || err);
+    }
+  }
+
+  function toggleRouteMapPanel() {
+    const panel = document.getElementById("v_route_map_panel");
+    if (!panel) return;
+    const willShow = panel.classList.contains("hidden");
+    panel.classList.toggle("hidden", !willShow);
+    if (willShow) {
+      const origInp = document.getElementById("v_route_origin");
+      const destInp = document.getElementById("v_route_dest_query");
+      if (origInp && !origInp.value.trim()) origInp.value = guessOriginAddress();
+      if (destInp && !destInp.value.trim()) {
+        destInp.value = cleanDestinationForSearch(document.getElementById("v_DESTINAZIONE")?.value || "");
+      }
+      ensureLeafletMap();
+      if (destInp && destInp.value.trim()) {
+        computeOsrmRoute(false);
+      }
+    }
+  }
+
   // --- MODALE VISITA ---
   let editingVisitExtraDates = [];
   let editingVisitAttachments = [];
@@ -1425,6 +1591,33 @@
     bindClick("closeBusBlockModal", () => document.getElementById("busBlockModal").classList.add("hidden"));
     bindClick("btnCancelBusBlock", () => document.getElementById("busBlockModal").classList.add("hidden"));
     bindClick("btnSaveBusBlock", saveBusBlockModal);
+
+    bindClick("btnToggleRouteMap", toggleRouteMapPanel);
+    bindClick("btnHideRouteMap", () => document.getElementById("v_route_map_panel")?.classList.add("hidden"));
+    bindClick("btnCalcRouteKm", () => computeOsrmRoute(false));
+    bindClick("btnApplyRouteKm", () => {
+      const km = Number(routeMapState.lastRoundTripKm) || 0;
+      if (km <= 0) return toast("Calcola prima un percorso sulla mappa.");
+      const kmInp = document.getElementById("v_KM");
+      if (kmInp) kmInp.value = km;
+      toast(`Impostati ${km} km (andata e ritorno).`);
+    });
+    ["v_SCUOLA", "v_CLASSI"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener("change", () => {
+          const origInp = document.getElementById("v_route_origin");
+          if (origInp) origInp.value = guessOriginAddress();
+        });
+      }
+    });
+    const destMainInp = document.getElementById("v_DESTINAZIONE");
+    if (destMainInp) {
+      destMainInp.addEventListener("change", () => {
+        const qInp = document.getElementById("v_route_dest_query");
+        if (qInp) qInp.value = cleanDestinationForSearch(destMainInp.value);
+      });
+    }
 
     bindClick("closePrintModal", () => document.getElementById("printModal").classList.add("hidden"));
 

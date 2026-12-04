@@ -7,6 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -16,7 +18,7 @@
       <div class="brand-box">
         <div class="brand-badge">SMV · UFFICIO SEGRETERIA</div>
         <h1 class="brand-title">VISITE <span>SCUOLE</span></h1>
-        <div class="brand-version">Versione 1.0B</div>
+        <div class="brand-version">Versione 1.1B</div>
         <p class="brand-sub">Gestione uscite didattiche, visite guidate e scuolabus comunali.</p>
       </div>
 
@@ -242,8 +244,11 @@
                 <input type="number" id="v_SCUOLABUS" min="0" max="10" value="1" />
               </div>
               <div class="field">
-                <label for="v_KM">Chilometri stimati / percorsi (Km)</label>
-                <input type="number" id="v_KM" min="0" value="0" />
+                <label for="v_KM">Chilometri stimati / percorsi A/R (Km)</label>
+                <div style="display:flex; gap:6px; align-items:center;">
+                  <input type="number" id="v_KM" min="0" value="0" />
+                  <button type="button" class="btn btn-sm btn-secondary" id="btnToggleRouteMap">🗺 Mappa A/R</button>
+                </div>
               </div>
               <div class="field">
                 <label>Esito verifica capienza</label>
@@ -251,7 +256,33 @@
                   Verifica numero scuolabus rispetto al totale partecipanti.
                 </div>
               </div>
-              <div class="field span-3">
+
+            <div class="fieldset-box mt-12 hidden" id="v_route_map_panel" style="background: var(--bg-subtle); border-color: var(--lilac-200);">
+              <div class="fieldset-header-flex" style="margin-bottom:8px;">
+                <span class="fieldset-title" style="margin:0; color: var(--lilac-700);">Calcolo Chilometri Andata e Ritorno su Mappa</span>
+                <button type="button" class="btn btn-sm btn-ghost" id="btnHideRouteMap">Nascondi mappa</button>
+              </div>
+              <div class="grid-3" style="align-items:end; margin-bottom:10px;">
+                <div class="field">
+                  <label for="v_route_origin">Partenza (Scuola / Plesso)</label>
+                  <input type="text" id="v_route_origin" placeholder="es. Via Marconi, San Martino di Venezze" />
+                </div>
+                <div class="field">
+                  <label for="v_route_dest_query">Punto di arrivo (cerca luogo o clicca mappa)</label>
+                  <input type="text" id="v_route_dest_query" placeholder="es. Palazzo Roverella Rovigo, Piscina Rovigo..." />
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-sm btn-primary" id="btnCalcRouteKm">📍 Calcola A/R</button>
+                  <button type="button" class="btn btn-sm btn-secondary" id="btnApplyRouteKm">✓ Usa Km</button>
+                </div>
+              </div>
+              <div class="text-xs text-muted" id="v_route_summary" style="margin-bottom:8px;">
+                Seleziona la scuola o inserisci partenza e arrivo, oppure clicca direttamente sulla mappa per impostare il punto di arrivo.
+              </div>
+              <div id="v_leaflet_map" style="height:260px; width:100%; border-radius:8px; border:1px solid var(--border); z-index:1;"></div>
+            </div>
+
+                            <div class="field span-3">
                 <label for="v_NOTE">Note / Altre date / Dettagli organizzativi</label>
                 <textarea id="v_NOTE" rows="2" placeholder="Eventuali note per l'autista, fermate intermedie o elenco date aggiuntive..."></textarea>
               </div>
