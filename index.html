@@ -18,7 +18,7 @@
       <div class="brand-box">
         <div class="brand-badge">SMV · UFFICIO SEGRETERIA</div>
         <h1 class="brand-title">VISITE <span>SCUOLE</span></h1>
-        <div class="brand-version">Versione 1.2B</div>
+        <div class="brand-version">Versione 1.3B</div>
         <p class="brand-sub">Gestione uscite didattiche, visite guidate e scuolabus comunali.</p>
       </div>
 
@@ -247,7 +247,7 @@
                 <label for="v_KM">Chilometri stimati / percorsi A/R (Km)</label>
                 <div style="display:flex; gap:6px; align-items:center;">
                   <input type="number" id="v_KM" min="0" value="0" />
-                  <button type="button" class="btn btn-sm btn-secondary" id="btnToggleRouteMap">🗺 Mappa A/R</button>
+                  <button type="button" class="btn btn-sm btn-secondary" id="btnToggleRouteMap" onclick="if(window.VisiteApp&&window.VisiteApp.toggleRouteMap){event.preventDefault();event.stopPropagation();window.VisiteApp.toggleRouteMap(event);}">🗺 Mappa A/R</button>
                 </div>
               </div>
               <div class="field">
@@ -272,8 +272,8 @@
                   <input type="text" id="v_route_dest_query" placeholder="es. Palazzo Roverella Rovigo, Piscina Rovigo..." />
                 </div>
                 <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                  <button type="button" class="btn btn-sm btn-primary" id="btnCalcRouteKm">📍 Calcola A/R</button>
-                  <button type="button" class="btn btn-sm btn-secondary" id="btnApplyRouteKm">✓ Usa Km</button>
+                  <button type="button" class="btn btn-sm btn-primary" id="btnCalcRouteKm" onclick="if(window.VisiteApp&&window.VisiteApp.calcRouteKm){event.preventDefault();event.stopPropagation();window.VisiteApp.calcRouteKm();}">📍 Calcola A/R</button>
+                  <button type="button" class="btn btn-sm btn-secondary" id="btnApplyRouteKm" onclick="if(window.VisiteApp&&window.VisiteApp.applyRouteKm){event.preventDefault();event.stopPropagation();window.VisiteApp.applyRouteKm();}">✓ Usa Km</button>
                 </div>
               </div>
               <div class="text-xs text-muted" id="v_route_summary" style="margin-bottom:8px;">

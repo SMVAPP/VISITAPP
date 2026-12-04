@@ -1660,6 +1660,15 @@
   }
 
   window.VisiteApp = {
+    toggleRouteMap: toggleRouteMapPanel,
+    calcRouteKm: () => computeOsrmRoute(false),
+    applyRouteKm: () => {
+      const km = Number(routeMapState.lastRoundTripKm) || 0;
+      if (km <= 0) return toast("Calcola prima un percorso sulla mappa.");
+      const kmInp = document.getElementById("v_KM");
+      if (kmInp) kmInp.value = km;
+      toast(`Impostati ${km} km (andata e ritorno).`);
+    },
     editVisit: openVisitModal,
     printVisit: printSingleVisit,
     deleteVisit: id => {
