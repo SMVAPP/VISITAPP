@@ -18,7 +18,7 @@
       <div class="brand-box">
         <div class="brand-badge">SMV · UFFICIO SEGRETERIA</div>
         <h1 class="brand-title">VISITE <span>SCUOLE</span></h1>
-        <div class="brand-version">Versione 1.4B</div>
+        <div class="brand-version">Versione 0.41B</div>
         <p class="brand-sub">Gestione uscite didattiche, visite guidate e scuolabus comunali.</p>
       </div>
 
@@ -247,7 +247,7 @@
                 <label for="v_KM">Chilometri stimati / percorsi A/R (Km)</label>
                 <div style="display:flex; gap:6px; align-items:center;">
                   <input type="number" id="v_KM" min="0" value="0" />
-                  <button type="button" class="btn btn-sm btn-secondary" id="btnToggleRouteMap" onclick="if(window.VisiteApp&&window.VisiteApp.toggleRouteMap){event.preventDefault();event.stopPropagation();window.VisiteApp.toggleRouteMap(event);}">🗺 Mappa A/R</button>
+                  <button type="button" class="btn btn-sm btn-secondary" id="btnToggleRouteMap" onclick="event.preventDefault();event.stopPropagation();var p=document.getElementById('v_route_map_panel');if(p){var s=p.classList.contains('hidden')||p.style.display==='none';p.classList.toggle('hidden',!s);p.style.display=s?'block':'none';if(s){var o=document.getElementById('v_route_origin');var sc=(document.getElementById('v_SCUOLA')?.value||'').toUpperCase();if(o&&!o.value)o.value=sc.indexOf('PARITARIA')!==-1?'Via Cavour, 45030 Beverare, San Martino di Venezze RO':'Via Guglielmo Marconi, 45030 San Martino di Venezze RO';var dq=document.getElementById('v_route_dest_query');var dm=document.getElementById('v_DESTINAZIONE')?.value||'';if(dq&&!dq.value&&dm)dq.value=dm.replace(/\s+E\s+RITORNO\b/gi,'').trim();}}if(window.__visiteRouteMap&&window.__visiteRouteMap.ensureMap){window.__visiteRouteMap.ensureMap();}">🗺 Mappa A/R</button>
                 </div>
               </div>
               <div class="field">
