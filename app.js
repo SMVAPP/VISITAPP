@@ -937,21 +937,35 @@
     }
   }
 
-  function toggleRouteMapPanel() {
+  function toggleRouteMapPanel(ev) {
+    if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
     const panel = document.getElementById("v_route_map_panel");
-    if (!panel) return;
+    const sumEl = document.getElementById("v_route_summary");
+    if (!panel) {
+      alert("Pannello mappa non trovato nel documento.");
+      return;
+    }
     const willShow = panel.classList.contains("hidden");
     panel.classList.toggle("hidden", !willShow);
     if (willShow) {
       const origInp = document.getElementById("v_route_origin");
       const destInp = document.getElementById("v_route_dest_query");
-      if (origInp && !origInp.value.trim()) origInp.value = guessOriginAddress();
-      if (destInp && !destInp.value.trim()) {
-        destInp.value = cleanDestinationForSearch(document.getElementById("v_DESTINAZIONE")?.value || "");
+      if (origInp) origInp.value = guessOriginAddress();
+      if (destInp) {
+        const cleaned = cleanDestinationForSearch(document.getElementById("v_DESTINAZIONE")?.value || "");
+        if (cleaned) destInp.value = cleaned;
+      }
+      if (!window.L) {
+        if (sumEl) {
+          sumEl.textContent = "Libreria mappa non caricata (verifica connessione internet/CDN). Puoi comunque inserire i Km A/R manualmente oppure calcolarli su Google Maps.";
+        }
+        return;
       }
       ensureLeafletMap();
       if (destInp && destInp.value.trim()) {
         computeOsrmRoute(false);
+      } else if (sumEl) {
+        sumEl.textContent = "Partenza impostata sulla scuola. Inserisci la destinazione (o clicca sulla mappa) e premi 'Calcola A/R'.";
       }
     }
   }
@@ -1062,6 +1076,23 @@
 
     const pBtn = document.getElementById("btnPrintVisitFromModal");
     if (pBtn) pBtn.classList.toggle("hidden", !(Number(row.ID) > 0));
+
+    const tBtn = document.getElementById("btnToggleRouteMap");
+    if (tBtn) tBtn.onclick = toggleRouteMapPanel;
+    const hBtn = document.getElementById("btnHideRouteMap");
+    if (hBtn) hBtn.onclick = () => document.getElementById("v_route_map_panel")?.classList.add("hidden");
+    const cBtn = document.getElementById("btnCalcRouteKm");
+    if (cBtn) cBtn.onclick = () => computeOsrmRoute(false);
+    const aBtn = document.getElementById("btnApplyRouteKm");
+    if (aBtn) {
+      aBtn.onclick = () => {
+        const km = Number(routeMapState.lastRoundTripKm) || 0;
+        if (km <= 0) return toast("Calcola prima un percorso sulla mappa.");
+        const kmInp = document.getElementById("v_KM");
+        if (kmInp) kmInp.value = km;
+        toast(`Impostati ${km} km (andata e ritorno).`);
+      };
+    }
 
     document.querySelectorAll("#visitTabs .tab-btn").forEach((b, i) => b.classList.toggle("active", i === 0));
     document.querySelectorAll("#visitForm .tab-pane").forEach((p, i) => p.classList.toggle("active", i === 0));
