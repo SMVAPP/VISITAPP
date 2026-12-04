@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VISITE GUIDATE · Uscite Didattiche e Scuolabus — San Martino di Venezze</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand-box">
+        <div class="brand-badge">SMV · UFFICIO SEGRETERIA</div>
+        <h1 class="brand-title">VISITE <span>SCUOLE</span></h1>
+        <div class="brand-version">Versione 1.0B</div>
+        <p class="brand-sub">Gestione uscite didattiche, visite guidate e scuolabus comunali.</p>
+      </div>
+
+      <nav class="nav-scroll">
+        <div class="nav-group">PANORAMICA</div>
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-dot dot-indigo"></span>
+          <span>Dashboard &amp; Statistiche</span>
+        </button>
+        <button class="nav-item" data-view="calendario">
+          <span class="nav-dot dot-teal"></span>
+          <span>Calendario Uscite</span>
+        </button>
+
+        <div class="nav-group">USCITE E TRASPORTI</div>
+        <button class="nav-item" data-view="visite">
+          <span class="nav-dot dot-emerald"></span>
+          <span>Registro Visite Guidate</span>
+          <span class="nav-pill" id="nav-count-visite">0</span>
+        </button>
+        <button class="nav-item" data-view="scuolabus">
+          <span class="nav-dot dot-amber"></span>
+          <span>Riepilogo Scuolabus &amp; Km</span>
+        </button>
+        <button class="nav-item" data-view="stampe">
+          <span class="nav-dot dot-indigo"></span>
+          <span>Stampe &amp; Report</span>
+        </button>
+
+        <div class="nav-group">IMPOSTAZIONI &amp; ARCHIVIO</div>
+        <button class="nav-item" data-view="impostazioni">
+          <span class="nav-dot dot-rose"></span>
+          <span>Impostazioni Cartella &amp; File</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="operator-box">
+          <label for="operatorName">Operatore attivo</label>
+          <input type="text" id="operatorName" placeholder="Nome collega..." />
+        </div>
+        <div class="storage-status" id="storageStatus">
+          <span class="status-led"></span>
+          <span id="storageStatusText">Archivio locale pronto</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Menu">☰</button>
+          <div>
+            <h2 class="page-title" id="pageTitle">Dashboard &amp; Statistiche</h2>
+            <p class="page-subtitle" id="pageSubtitle">Quadro sintetico delle visite guidate, degli alunni trasportati e dei chilometri percorsi</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-ghost" id="btnOpenSharedArchive" title="Apri e allinea l'archivio condiviso archivio-visite.json">
+            📂 Apri Archivio
+          </button>
+          <button type="button" class="btn btn-secondary" id="btnSaveAndCloseArchive" title="Salva le modifiche direttamente sul file condiviso">
+            💾 Salva e Chiudi
+          </button>
+          <button type="button" class="btn btn-primary" id="btnNewMain">
+            + Nuova Visita / Uscita
+          </button>
+        </div>
+      </header>
+
+      <div class="content-viewport">
+        <div class="archive-sync-banner" id="archiveSyncBanner">
+          <div class="archive-banner-info">
+            <span class="archive-banner-dot" id="archiveBannerDot"></span>
+            <div>
+              <strong id="archiveBannerTitle">Archivio condiviso non ancora collegato</strong>
+              <div class="text-xs text-muted" id="archiveBannerSub">Clicca su "Apri Archivio" per caricare e collegare il file condiviso (es. archivio-visite.json).</div>
+            </div>
+          </div>
+          <div class="archive-banner-actions">
+            <span class="badge badge-draft hidden" id="unsavedDirtyBadge">Modifiche non ancora salvate sul file condiviso</span>
+            <button type="button" class="btn btn-sm btn-ghost" id="btnBannerOpenArchive">📂 Apri Archivio</button>
+            <button type="button" class="btn btn-sm btn-secondary" id="btnBannerSaveArchive">💾 Salva su Archivio</button>
+          </div>
+        </div>
+        <div id="viewContainer"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODALE SCHEDA VISITA GUIDATA / USCITA DIDATTICA -->
+  <div class="modal-backdrop hidden" id="visitModal">
+    <div class="modal-dialog modal-xl">
+      <div class="modal-header">
+        <div>
+          <span class="modal-badge" id="visitModalBadge">USCITA DIDATTICA / VISITA GUIDATA</span>
+          <h3 class="modal-title" id="visitModalTitle">Nuova Visita Guidata</h3>
+        </div>
+        <button type="button" class="btn-icon" id="closeVisitModal" aria-label="Chiudi">✕</button>
+      </div>
+
+      <div class="modal-tabs" id="visitTabs">
+        <button type="button" class="tab-btn active" data-tab="tab-scuola">1. Istituto, Plesso e Classi</button>
+        <button type="button" class="tab-btn" data-tab="tab-trasporto">2. Meta, Date e Scuolabus</button>
+        <button type="button" class="tab-btn" data-tab="tab-autorizzazione">3. Autorizzazione e Allegati</button>
+      </div>
+
+      <form id="visitForm" class="modal-body">
+        <input type="hidden" id="v_id" />
+        <input type="hidden" id="v_version" />
+
+        <!-- TAB 1: SCUOLA E PARTECIPANTI -->
+        <section class="tab-pane active" id="tab-scuola">
+          <div class="fieldset-box">
+            <div class="fieldset-title">Istituto Scolastico Richiedente e Plesso</div>
+            <div class="grid-3">
+              <div class="field field-required span-2">
+                <label for="v_RICHIEDENTE">Istituto / Ente Richiedente *</label>
+                <input type="text" id="v_RICHIEDENTE" list="istitutiList" placeholder="es. ISTITUTO COMPRENSIVO DI VILLADOSE" />
+                <datalist id="istitutiList">
+                  <option value="ISTITUTO COMPRENSIVO DI VILLADOSE"></option>
+                  <option value="SCUOLA PARITARIA &quot;SANTA MARIA GORETTI&quot;"></option>
+                  <option value="COLDIRETTI ROVIGO"></option>
+                </datalist>
+              </div>
+              <div class="field field-required">
+                <label for="v_ANNO">Anno Scolastico *</label>
+                <input type="text" id="v_ANNO" placeholder="es. 2026-2027" />
+              </div>
+
+              <div class="field field-required">
+                <label for="v_SCUOLA">Ordine / Plesso Scolastico *</label>
+                <input type="text" id="v_SCUOLA" list="plessiList" placeholder="es. PRIMARIA STATALE" />
+                <datalist id="plessiList">
+                  <option value="INFANZIA STATALE"></option>
+                  <option value="INFANZIA PARITARIA"></option>
+                  <option value="PRIMARIA STATALE"></option>
+                  <option value="SECONDARIA I GRADO"></option>
+                </datalist>
+              </div>
+              <div class="field field-required">
+                <label for="v_CLASSI">Classi / Sezioni *</label>
+                <input type="text" id="v_CLASSI" placeholder="es. 1^ A e 1^ B, oppure ORSETTI" />
+              </div>
+              <div class="field">
+                <label for="v_DATARICHIESTA">Data richiesta</label>
+                <input type="date" id="v_DATARICHIESTA" />
+              </div>
+              <div class="field">
+                <label for="v_PROT">N. Protocollo richiesta</label>
+                <input type="text" id="v_PROT" placeholder="es. 2483" />
+              </div>
+            </div>
+          </div>
+
+          <div class="fieldset-box mt-12">
+            <div class="fieldset-title">Partecipanti (Alunni, Insegnanti e Accompagnatori)</div>
+            <div class="grid-4">
+              <div class="field">
+                <label for="v_TOTALEAL">Totale Alunni</label>
+                <input type="number" id="v_TOTALEAL" min="0" value="0" />
+              </div>
+              <div class="field">
+                <label for="v_TOTALEIN">Totale Insegnanti</label>
+                <input type="number" id="v_TOTALEIN" min="0" value="0" />
+              </div>
+              <div class="field">
+                <label for="v_TOTALEAC">Altri Accompagnatori</label>
+                <input type="number" id="v_TOTALEAC" min="0" value="0" />
+              </div>
+              <div class="field">
+                <label for="v_TOTALE">Totale Complessivo</label>
+                <input type="number" id="v_TOTALE" min="0" value="0" style="font-weight:700; background: var(--lilac-50);" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: META, DATE E SCUOLABUS -->
+        <section class="tab-pane" id="tab-trasporto">
+          <div class="fieldset-box">
+            <div class="fieldset-title">Destinazione, Data e Orario dell'Uscita</div>
+            <div class="grid-3">
+              <div class="field field-required span-3">
+                <label for="v_DESTINAZIONE">Destinazione / Itinerario (andata e ritorno) *</label>
+                <input type="text" id="v_DESTINAZIONE" list="destinazioniList" placeholder="es. BIBLIOTECA COMUNALE E RITORNO, ROVIGO PALAZZO ROVERELLA E RITORNO..." />
+                <datalist id="destinazioniList">
+                  <option value="BIBLIOTECA COMUNALE E RITORNO"></option>
+                  <option value="FORUM SAN MARTINO E RITORNO"></option>
+                  <option value="PIAZZA ALDO MORO E RITORNO"></option>
+                  <option value="ROVIGO PALAZZO ROVERELLA E RITORNO"></option>
+                  <option value="ROVIGO CASERMA DEI VIGILI DEL FUOCO E RITORNO"></option>
+                  <option value="PISCINA RHODIGIUM NUOTO 2006 - ROVIGO E RITORNO"></option>
+                </datalist>
+              </div>
+              <div class="field field-required">
+                <label for="v_GIORNO">Data principale uscita *</label>
+                <input type="date" id="v_GIORNO" />
+              </div>
+              <div class="field span-2">
+                <label for="v_ORARIO">Fascia oraria</label>
+                <input type="text" id="v_ORARIO" placeholder="es. DALLE ORE 09:30 ALLE ORE 12:30" />
+              </div>
+            </div>
+
+            <!-- Date multiple / ricorrenti (es. corsi nuoto in piscina o cicli di laboratori) -->
+            <div class="fieldset-box mt-12" style="background: var(--lilac-50); border-color: var(--lilac-200);">
+              <div class="fieldset-header-flex" style="margin-bottom:6px;">
+                <span class="fieldset-title" style="margin:0; color: var(--lilac-700);">Date Aggiuntive / Uscite Ripetute (facoltativo, es. corsi piscina)</span>
+                <button type="button" class="btn btn-sm btn-secondary" id="btnAddVisitExtraDate">+ Aggiungi data extra</button>
+              </div>
+              <p class="text-xs text-muted" style="margin:0 0 8px;">Se la visita si ripete su più giornate (es. ciclo in piscina), aggiungi qui le altre date: compariranno tutte nel Calendario Uscite.</p>
+              <div id="v_extra_dates_list" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+            </div>
+          </div>
+
+          <div class="fieldset-box mt-12">
+            <div class="fieldset-title">Trasporto Scuolabus Comunale e Chilometraggio</div>
+            <div class="grid-3">
+              <div class="field">
+                <label for="v_SCUOLABUS">Numero Scuolabus richiesti (0 = senza scuolabus)</label>
+                <input type="number" id="v_SCUOLABUS" min="0" max="10" value="1" />
+              </div>
+              <div class="field">
+                <label for="v_KM">Chilometri stimati / percorsi (Km)</label>
+                <input type="number" id="v_KM" min="0" value="0" />
+              </div>
+              <div class="field">
+                <label>Esito verifica capienza</label>
+                <div id="v_capacity_hint" class="text-xs text-muted" style="padding-top:8px;">
+                  Verifica numero scuolabus rispetto al totale partecipanti.
+                </div>
+              </div>
+              <div class="field span-3">
+                <label for="v_NOTE">Note / Altre date / Dettagli organizzativi</label>
+                <textarea id="v_NOTE" rows="2" placeholder="Eventuali note per l'autista, fermate intermedie o elenco date aggiuntive..."></textarea>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: AUTORIZZAZIONE E ALLEGATI -->
+        <section class="tab-pane" id="tab-autorizzazione">
+          <div class="fieldset-box">
+            <div class="fieldset-title">Estremi Autorizzazione / Nulla Osta</div>
+            <div class="grid-3">
+              <div class="field">
+                <label for="v_DATAAUT">Data autorizzazione</label>
+                <input type="date" id="v_DATAAUT" />
+              </div>
+              <div class="field span-2">
+                <label for="v_FIRMA">Firmatario dell'atto</label>
+                <input type="text" id="v_FIRMA" value="Responsabile del Servizio - Dott. Guido Poli" />
+              </div>
+            </div>
+          </div>
+
+          <div class="fieldset-box mt-12" style="background: var(--bg-subtle);">
+            <div class="fieldset-header-flex">
+              <span class="fieldset-title" style="margin:0;">Documenti Allegati (Richiesta scuola, elenchi alunni, PDF)</span>
+              <label class="btn btn-sm btn-secondary" style="cursor:pointer; margin:0;">
+                + Carica PDF / Documenti
+                <input type="file" id="v_attachments_input" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx" multiple style="display:none;" />
+              </label>
+            </div>
+            <div id="v_attachments_list" class="attachments-list"></div>
+          </div>
+
+          <div class="fieldset-box danger-box mt-12">
+            <div class="fieldset-title">Annullamento Uscita / Visita</div>
+            <div class="grid-3">
+              <div class="field checkbox-align">
+                <label class="check-label text-danger">
+                  <input type="checkbox" id="v_ANNULLATO" />
+                  <span><strong>Visita / Uscita ANNULLATA</strong></span>
+                </label>
+              </div>
+              <div class="field">
+                <label for="v_DATAANNULLATO">Data annullamento</label>
+                <input type="date" id="v_DATAANNULLATO" />
+              </div>
+              <div class="field">
+                <label for="v_MOTIVIANNULLATO">Motivo annullamento</label>
+                <input type="text" id="v_MOTIVIANNULLATO" placeholder="Maltempo, rinuncia istituto..." />
+              </div>
+            </div>
+          </div>
+        </section>
+      </form>
+
+      <div class="modal-footer">
+        <div class="footer-left">
+          <button type="button" class="btn btn-ghost hidden" id="btnPrintVisitFromModal">🖨 Anteprima / Stampa Autorizzazione</button>
+        </div>
+        <div class="footer-right">
+          <button type="button" class="btn btn-ghost" id="btnCancelVisit">Annulla</button>
+          <button type="button" class="btn btn-primary" id="btnSaveVisit">✓ Salva Visita Guidata</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE ANTEPRIMA STAMPA DOCUMENTO -->
+  <div class="modal-backdrop hidden" id="printModal">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header no-print">
+        <div>
+          <span class="modal-badge">STAMPA UFFICIALE A4</span>
+          <h3 class="modal-title" id="printModalTitle">Anteprima Documento</h3>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-primary" onclick="window.print()">🖨 Stampa / Salva PDF</button>
+          <button type="button" class="btn-icon" id="closePrintModal">✕</button>
+        </div>
+      </div>
+      <div class="modal-body print-preview-scroll">
+        <div class="a4-sheet" id="printSheetContent"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- POPUP DETTAGLIO VISITA DA CALENDARIO -->
+  <div class="modal-backdrop hidden" id="calVisitDetailModal">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <div>
+          <span class="modal-badge" id="cvdBadge">DETTAGLIO USCITA DIDATTICA</span>
+          <h3 class="modal-title" id="cvdTitle">Scheda Visita</h3>
+        </div>
+        <button type="button" class="btn-icon" id="closeCvdModal" aria-label="Chiudi">✕</button>
+      </div>
+      <div class="modal-body" id="cvdBody"></div>
+      <div class="modal-footer">
+        <div class="footer-left">
+          <button type="button" class="btn btn-ghost" id="btnCvdPrint">🖨 Stampa Autorizzazione</button>
+        </div>
+        <div class="footer-right">
+          <button type="button" class="btn btn-ghost" id="btnCvdClose">Chiudi</button>
+          <button type="button" class="btn btn-primary" id="btnCvdEdit">✎ Modifica Visita</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE BLOCCO / MANUTENZIONE SCUOLABUS DA CALENDARIO -->
+  <div class="modal-backdrop hidden" id="busBlockModal">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <div>
+          <span class="modal-badge">CALENDARIO SCUOLABUS</span>
+          <h3 class="modal-title" id="busBlockTitle">Segna Indisponibilità Scuolabus / Servizio</h3>
+        </div>
+        <button type="button" class="btn-icon" id="closeBusBlockModal" aria-label="Chiudi">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="bb_id" />
+        <div class="grid-2">
+          <div class="field field-required span-2">
+            <label for="bb_titolo">Descrizione / Motivo (es. Revisione scuolabus, Sciopero, Chiusura scuole) *</label>
+            <input type="text" id="bb_titolo" placeholder="Inserisci descrizione..." />
+          </div>
+          <div class="field field-required">
+            <label for="bb_dal">Dal giorno *</label>
+            <input type="date" id="bb_dal" />
+          </div>
+          <div class="field field-required">
+            <label for="bb_al">Al giorno *</label>
+            <input type="date" id="bb_al" />
+          </div>
+          <div class="field span-2">
+            <label for="bb_note">Note aggiuntive</label>
+            <input type="text" id="bb_note" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <div class="footer-left">
+          <button type="button" class="btn btn-danger hidden" id="btnDeleteBusBlock">Elimina Evento</button>
+        </div>
+        <div class="footer-right">
+          <button type="button" class="btn btn-ghost" id="btnCancelBusBlock">Annulla</button>
+          <button type="button" class="btn btn-primary" id="btnSaveBusBlock">✓ Salva nel Calendario</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+  <script src="app.js"></script>
+</body>
+</html>
