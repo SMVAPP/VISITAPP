@@ -18,7 +18,7 @@
       <div class="brand-box">
         <div class="brand-badge">SMV · UFFICIO SEGRETERIA</div>
         <h1 class="brand-title">VISITE <span>SCUOLE</span></h1>
-        <div class="brand-version">Versione 0.45B</div>
+        <div class="brand-version">Versione 0.46B</div>
         <p class="brand-sub">Gestione uscite didattiche, visite guidate e scuolabus comunali.</p>
       </div>
 
@@ -247,7 +247,7 @@
                 <label for="v_KM">Chilometri stimati / percorsi A/R (Km)</label>
                 <div style="display:flex; gap:6px; align-items:center;">
                   <input type="number" id="v_KM" min="0" value="0" />
-                  <button type="button" class="btn btn-sm btn-secondary" id="btnToggleRouteMap" onclick="event.preventDefault();event.stopPropagation();var sc=(document.getElementById('v_SCUOLA')?.value||'').toUpperCase();var origVal=sc.indexOf('PARITARIA')!==-1?'Via Cavour, 45030 Beverare, San Martino di Venezze RO':'Via Guglielmo Marconi, 45030 San Martino di Venezze RO';var destVal=(document.getElementById('v_DESTINAZIONE')?.value||'').replace(/\s+E\s+RITORNO\b/gi,'').trim();var rcO=document.getElementById('rc_origin');if(rcO&&!rcO.value)rcO.value=origVal;var rcD=document.getElementById('rc_dest');if(rcD&&!rcD.value&&destVal)rcD.value=destVal;var rcKm=document.getElementById('rc_km_ar');var vKm=document.getElementById('v_KM');if(rcKm&&vKm)rcKm.value=vKm.value||0;var rm=document.getElementById('routeCalcModal');if(rm){rm.classList.remove('hidden');rm.style.setProperty('display','flex','important');}">🗺 Mappa A/R</button>
+                  <button type="button" class="btn btn-sm btn-secondary" id="btnToggleRouteMap">🗺 Mappa A/R</button>
                 </div>
               </div>
               <div class="field">
@@ -260,7 +260,7 @@
             <div class="fieldset-box span-3 mt-12 hidden" id="v_route_map_panel" style="display:none; background: var(--bg-subtle); border-color: var(--lilac-200);">
               <div class="fieldset-header-flex" style="margin-bottom:8px;">
                 <span class="fieldset-title" style="margin:0; color: var(--lilac-700);">Calcolo Chilometri Andata e Ritorno su Mappa</span>
-                <button type="button" class="btn btn-sm btn-ghost" id="btnHideRouteMap" onclick="var p=document.getElementById('v_route_map_panel');if(p){p.classList.add('hidden');p.style.display='none';}">Nascondi mappa</button>
+                <button type="button" class="btn btn-sm btn-ghost" id="btnHideRouteMap">Nascondi mappa</button>
               </div>
               <div class="grid-3" style="align-items:end; margin-bottom:10px;">
                 <div class="field">
@@ -272,8 +272,8 @@
                   <input type="text" id="v_route_dest_query" placeholder="es. Palazzo Roverella Rovigo, Piscina Rovigo..." />
                 </div>
                 <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                  <button type="button" class="btn btn-sm btn-primary" id="btnCalcRouteKm" onclick="event.preventDefault();event.stopPropagation();window.calcRouteKmBox(false);">📍 Calcola A/R</button>
-                  <button type="button" class="btn btn-sm btn-secondary" id="btnApplyRouteKm" onclick="event.preventDefault();event.stopPropagation();window.applyRouteKmBox();">✓ Usa Km</button><button type="button" class="btn btn-sm btn-ghost" onclick="event.preventDefault();event.stopPropagation();window.openExternalGoogleMapsDir();">↗ Google Maps</button>
+                  <button type="button" class="btn btn-sm btn-primary" id="btnCalcRouteKm">📍 Calcola A/R</button>
+                  <button type="button" class="btn btn-sm btn-secondary" id="btnApplyRouteKm">✓ Usa Km</button><button type="button" class="btn btn-sm btn-ghost" id="btnGoogleMapsRoute">↗ Google Maps</button>
                 </div>
               </div>
               <div class="text-xs text-muted" id="v_route_summary" style="margin-bottom:8px;">
@@ -431,50 +431,6 @@
         <div class="footer-right">
           <button type="button" class="btn btn-ghost" id="btnCancelBusBlock">Annulla</button>
           <button type="button" class="btn btn-primary" id="btnSaveBusBlock">✓ Salva nel Calendario</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  
-  <!-- POPUP CALCOLO KM ANDATA E RITORNO -->
-  <div class="modal-backdrop hidden" id="routeCalcModal" style="z-index: 1400;">
-    <div class="modal-dialog modal-lg">
-      <div class="modal-header">
-        <div>
-          <span class="modal-badge">CALCOLO CHILOMETRI ANDATA E RITORNO</span>
-          <h3 class="modal-title">Percorso Scuola → Destinazione (A/R)</h3>
-        </div>
-        <button type="button" class="btn-icon" id="closeRouteCalcModal" onclick="var m=document.getElementById('routeCalcModal');if(m){m.classList.add('hidden');m.style.display='none';}" aria-label="Chiudi">✕</button>
-      </div>
-      <div class="modal-body">
-        <div class="grid-2">
-          <div class="field">
-            <label for="rc_origin">Partenza (Scuola / Plesso)</label>
-            <input type="text" id="rc_origin" />
-          </div>
-          <div class="field">
-            <label for="rc_dest">Punto di arrivo / Destinazione</label>
-            <input type="text" id="rc_dest" placeholder="es. Palazzo Roverella Rovigo" />
-          </div>
-        </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
-          <button type="button" class="btn btn-sm btn-primary" onclick="if(window.calcRouteKmBox){var o=document.getElementById('v_route_origin');var d=document.getElementById('v_route_dest_query');if(o)o.value=document.getElementById('rc_origin').value;if(d)d.value=document.getElementById('rc_dest').value;window.calcRouteKmBox(false);setTimeout(function(){var s=document.getElementById('v_route_summary');var rs=document.getElementById('rc_result');if(s&&rs)rs.innerHTML=s.innerHTML;},1200);}">📍 Calcola su Mappa</button>
-          <button type="button" class="btn btn-sm btn-ghost" onclick="var o=encodeURIComponent(document.getElementById('rc_origin').value||'');var d=encodeURIComponent(document.getElementById('rc_dest').value||'');window.open('https://www.google.com/maps/dir/?api=1&origin='+o+'&destination='+d+'&travelmode=driving','_blank','noopener');">↗ Apri Google Maps A/R</button>
-        </div>
-        <div class="fieldset-box mt-12" style="background: var(--bg-subtle);">
-          <div class="text-sm" id="rc_result">Inserisci partenza e destinazione, calcola su mappa o su Google Maps, oppure inserisci qui sotto i Km totali Andata e Ritorno:</div>
-          <div class="field mt-12" style="max-width:260px;">
-            <label for="rc_km_ar">Km totali Andata e Ritorno da applicare</label>
-            <input type="number" id="rc_km_ar" min="0" value="0" />
-          </div>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <div class="footer-left"></div>
-        <div class="footer-right">
-          <button type="button" class="btn btn-ghost" onclick="var m=document.getElementById('routeCalcModal');if(m){m.classList.add('hidden');m.style.display='none';}">Annulla</button>
-          <button type="button" class="btn btn-primary" onclick="var km=Number(document.getElementById('rc_km_ar').value)||Number(window._vLastKmAR)||0;var kInp=document.getElementById('v_KM');if(kInp)kInp.value=km;var m=document.getElementById('routeCalcModal');if(m){m.classList.add('hidden');m.style.display='none';}">✓ Applica Km alla Visita</button>
         </div>
       </div>
     </div>
