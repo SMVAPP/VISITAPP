@@ -18,7 +18,7 @@
       <div class="brand-box">
         <div class="brand-badge">SMV · UFFICIO SEGRETERIA</div>
         <h1 class="brand-title">VISITE <span>SCUOLE</span></h1>
-        <div class="brand-version">Versione 1.3B</div>
+        <div class="brand-version">Versione 1.4B</div>
         <p class="brand-sub">Gestione uscite didattiche, visite guidate e scuolabus comunali.</p>
       </div>
 
@@ -257,10 +257,10 @@
                 </div>
               </div>
 
-            <div class="fieldset-box mt-12 hidden" id="v_route_map_panel" style="background: var(--bg-subtle); border-color: var(--lilac-200);">
+            <div class="fieldset-box span-3 mt-12 hidden" id="v_route_map_panel" style="display:none; background: var(--bg-subtle); border-color: var(--lilac-200);">
               <div class="fieldset-header-flex" style="margin-bottom:8px;">
                 <span class="fieldset-title" style="margin:0; color: var(--lilac-700);">Calcolo Chilometri Andata e Ritorno su Mappa</span>
-                <button type="button" class="btn btn-sm btn-ghost" id="btnHideRouteMap">Nascondi mappa</button>
+                <button type="button" class="btn btn-sm btn-ghost" id="btnHideRouteMap" onclick="var p=document.getElementById('v_route_map_panel');if(p){p.classList.add('hidden');p.style.display='none';}">Nascondi mappa</button>
               </div>
               <div class="grid-3" style="align-items:end; margin-bottom:10px;">
                 <div class="field">

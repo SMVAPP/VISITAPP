@@ -1,3 +1,127 @@
+
+  window.__visiteRouteMap = {
+    map: null,
+    oLayer: null,
+    dLayer: null,
+    lLayer: null,
+    oCoords: null,
+    dCoords: null,
+    kmAR: 0,
+    guessOrigin() {
+      const p = (document.getElementById("v_SCUOLA")?.value || "").toUpperCase();
+      if (p.includes("PARITARIA")) return "Via Cavour, 45030 Beverare, San Martino di Venezze RO";
+      return "Via Guglielmo Marconi, 45030 San Martino di Venezze RO";
+    },
+    cleanDest(txt) {
+      return String(txt || "").replace(/\s+E\s+RITORNO\b/gi, "").trim();
+    },
+    async geocode(q) {
+      const s = String(q || "").trim();
+      if (!s) return null;
+      const cm = s.match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
+      if (cm) return { lat: Number(cm[1]), lon: Number(cm[2]) };
+      const res = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=it&q=" + encodeURIComponent(s));
+      const arr = await res.json();
+      if (!Array.isArray(arr) || !arr.length) return null;
+      return { lat: Number(arr[0].lat), lon: Number(arr[0].lon) };
+    },
+    ensureMap() {
+      const el = document.getElementById("v_leaflet_map");
+      if (!el || !window.L) return;
+      if (!this.map) {
+        this.map = L.map("v_leaflet_map").setView([45.106, 11.869], 11);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap", maxZoom: 18 }).addTo(this.map);
+        this.map.on("click", async ev => {
+          this.dCoords = [ev.latlng.lat, ev.latlng.lng];
+          const dq = document.getElementById("v_route_dest_query");
+          if (dq) dq.value = `${ev.latlng.lat.toFixed(5)}, ${ev.latlng.lng.toFixed(5)}`;
+          await this.calc(true);
+        });
+      }
+      setTimeout(() => { if (this.map) this.map.invalidateSize(); }, 150);
+    },
+    async calc(skipDest = false) {
+      const sumEl = document.getElementById("v_route_summary");
+      try {
+        this.ensureMap();
+        const oInp = document.getElementById("v_route_origin");
+        const dInp = document.getElementById("v_route_dest_query");
+        const oTxt = (oInp?.value || "").trim() || this.guessOrigin();
+        if (oInp) oInp.value = oTxt;
+        const dTxt = (dInp?.value || "").trim();
+        if (sumEl) sumEl.textContent = "Calcolo percorso su mappa in corso...";
+        const oPl = await this.geocode(oTxt);
+        if (!oPl) { if (sumEl) sumEl.textContent = "Partenza non trovata: specifica via e comune."; return; }
+        this.oCoords = [oPl.lat, oPl.lon];
+        if (!skipDest) {
+          if (!dTxt) { if (sumEl) sumEl.textContent = "Inserisci la destinazione o clicca sulla mappa."; return; }
+          const dPl = await this.geocode(dTxt);
+          if (!dPl) { if (sumEl) sumEl.textContent = "Arrivo non trovato su mappa: prova con un indirizzo o clicca sulla mappa."; return; }
+          this.dCoords = [dPl.lat, dPl.lon];
+        }
+        if (!this.dCoords) return;
+        const url = `https://router.project-osrm.org/route/v1/driving/${this.oCoords[1]},${this.oCoords[0]};${this.dCoords[1]},${this.dCoords[0]}?overview=full&geometries=geojson`;
+        const resp = await fetch(url);
+        const data = await resp.json();
+        const rt = data?.routes?.[0];
+        if (!rt) { if (sumEl) sumEl.textContent = "Percorso stradale non trovato."; return; }
+        const kmSolo = (Number(rt.distance || 0) / 1000);
+        const kmAR = Math.round(kmSolo * 2);
+        const minSolo = Math.round(Number(rt.duration || 0) / 60);
+        this.kmAR = kmAR;
+        if (this.map && window.L) {
+          if (this.oLayer) this.map.removeLayer(this.oLayer);
+          if (this.dLayer) this.map.removeLayer(this.dLayer);
+          if (this.lLayer) this.map.removeLayer(this.lLayer);
+          this.oLayer = L.circleMarker(this.oCoords, { radius: 7, color: "#059669", fillColor: "#10b981", fillOpacity: 0.9 }).addTo(this.map).bindPopup("Partenza");
+          this.dLayer = L.circleMarker(this.dCoords, { radius: 7, color: "#6d28d9", fillColor: "#8b5cf6", fillOpacity: 0.9 }).addTo(this.map).bindPopup("Arrivo");
+          const pts = (rt.geometry?.coordinates || []).map(c => [c[1], c[0]]);
+          this.lLayer = L.polyline(pts, { color: "#6544e8", weight: 4 }).addTo(this.map);
+          this.map.fitBounds(this.lLayer.getBounds(), { padding: [20, 20] });
+        }
+        if (sumEl) sumEl.innerHTML = `Sola andata: <strong>${kmSolo.toFixed(1)} km</strong> (~${minSolo} min) · <strong>Andata e Ritorno: ${kmAR} km</strong>. Premi <strong>✓ Usa Km</strong>.`;
+      } catch (e) {
+        if (sumEl) sumEl.textContent = "Errore calcolo mappa: " + (e?.message || e);
+      }
+    },
+    toggle(ev) {
+      if (ev && ev.preventDefault) ev.preventDefault();
+      const panel = document.getElementById("v_route_map_panel");
+      const sumEl = document.getElementById("v_route_summary");
+      if (!panel) return;
+      const show = panel.classList.contains("hidden") || panel.style.display === "none";
+      panel.classList.toggle("hidden", !show);
+      panel.style.display = show ? "block" : "none";
+      if (show) {
+        const oInp = document.getElementById("v_route_origin");
+        const dInp = document.getElementById("v_route_dest_query");
+        if (oInp) oInp.value = this.guessOrigin();
+        const cleaned = this.cleanDest(document.getElementById("v_DESTINAZIONE")?.value || "");
+        if (dInp && cleaned) dInp.value = cleaned;
+        if (!window.L) {
+          if (sumEl) sumEl.textContent = "Mappa non caricata dal browser: puoi inserire i Km A/R manualmente nel campo accanto.";
+          return;
+        }
+        this.ensureMap();
+        if (dInp && dInp.value.trim()) this.calc(false);
+        else if (sumEl) sumEl.textContent = "Partenza impostata sulla scuola. Inserisci l'arrivo o clicca sulla mappa, poi premi 'Calcola A/R'.";
+      }
+    },
+    applyKm() {
+      const km = Number(this.kmAR) || 0;
+      if (km <= 0) { alert("Calcola prima un percorso sulla mappa."); return; }
+      const kmInp = document.getElementById("v_KM");
+      if (kmInp) kmInp.value = km;
+      const sumEl = document.getElementById("v_route_summary");
+      if (sumEl) sumEl.innerHTML = `Impostati <strong>${km} km</strong> (Andata e Ritorno) nel campo Chilometri.`;
+    }
+  };
+  window.VisiteApp = Object.assign(window.VisiteApp || {}, {
+    toggleRouteMap: ev => window.__visiteRouteMap.toggle(ev),
+    calcRouteKm: () => window.__visiteRouteMap.calc(false),
+    applyRouteKm: () => window.__visiteRouteMap.applyKm()
+  });
+
 /* VISITE SCUOLE — Gestionale Visite Guidate e Scuolabus (Comune di San Martino di Venezze) */
 (() => {
   const STORAGE_KEY = "visite_scuole_db_v1";
